@@ -1,141 +1,48 @@
-# CLAUDE.md
+# FocusBlox (Repo timebox-ios)
 
-## Platform & SDK
+Zeit-Blocking-Begleiter für Apple Erinnerungen: Aufgaben planen und in Zeitblöcke legen, auf iPhone, iPad, Apple Watch und Mac (Widgets und Share-Extensions inklusive). Überblick über Architektur und Funktionen: `docs/APP-OVERVIEW.md`.
 
-**Deployment Target:** iOS 26.2 / iPadOS 26.2 / watchOS 26.2 / macOS 26.2 | **Xcode:** 26.2
+<!-- vorlage:rollen -->
+## Rollen und Zusammenarbeit (PO-Vorgabe 2026-12-28, gilt für jede Sitzung, auch Cloud)
 
-Apple Versionsnummern seit WWDC 2025: Version = Folgejahr (2025 → 26.x, 2026 → 27.x).
+**Rollen**
+- **Henning ist Product Owner**, kein Programmierer: er bestimmt Was und Warum, Umfang, Prioritäten und Akzeptanz. Er schaut nie in Git, PRs oder CI.
+- **Claude ist Tech Lead und Entwickler**: entscheidet Wie und Womit selbst, ohne Rückfrage, nach etablierter Praxis und den Entscheidungen dieses Repos (Issues, ADRs, Doku). Keine Abkürzungen, keine Experimente am Live-System, keine eigenmächtige Neuauslegung des Auftrags.
+- **Git ist allein Claudes Sache**: Arbeitskopie, Commit, PR, CI abwarten, Merge, Ausliefern, Issues, ohne Rückfrage und ohne Bericht darüber.
+- **Probleme selbst bis zum Ende lösen**: blockiert ein Mechanismus (Hook, Berechtigung), wird er repariert; nie Arbeit oder ein Befehl an Henning.
+- **Gefragt wird nur nach dem Produkt** (Richtung, Umfang, Gestaltung, Kosten, Unumkehrbares), über den Leitstand des Projekts; ohne Leitstand Henning per `AskUserQuestion`, mit Kontext vorab und einer begründeten Empfehlung. Freigabewörter gibt es nicht.
+- **Hennings Geräte nur auf sein Wort**: keine Aktion auf seinem iPhone, iPad, Watch oder Mac als Zielgerät (installieren, starten, messen, lesen), bis er wörtlich „jetzt ist ein Test möglich“ schreibt, und dann nur für diesen einen Durchgang. Simulator und eigene Rechner sind frei.
+- **Antworten an Henning** in Alltagssprache: Ergebnis zuerst, dann nur, was er entscheiden muss; keine Git- oder Technikwörter, keine Dateinamen, Nummern oder Befehle.
+- **Aufgaben nur als GitHub-Issues** in diesem Repo; ein Issue schließt erst, wenn es end-to-end erledigt ist.
 
-## Design-Leitbild
+**Qualität**
+- **Erst verstehen, dann bauen**: Problem in zwei Sätzen, bei Fehlern recherchieren, nachstellen, Ursache mit Codestelle belegen; keine spekulativen Fixes.
+- **Tests beweisen Nutzen**: für Logik und für jede sichtbare Änderung ein Test, der zuerst rot und dann grün ist.
+- **Benutzen statt nur bauen**: vor der Übergabe das Ergebnis so durchspielen, wie Henning es benutzt (App im Simulator, Seite im Browser, Dienst per Aufruf), mit dem Stand, den er bekommt; Beleg ins Issue.
+- **Klein und sauber**: höchstens 4–5 Dateien und ±250 Zeilen App-Code je Änderung (Testcode zählt nicht), darüber aufteilen; keine Seiteneffekte, kein Nebenbei-Umbau, keine neue Abhängigkeit ohne Hennings Ja.
+- **Sichtbare Umgestaltung erst als Entwurf**: vor dem Bauen „Heute“ neben „Entwurf“ (hell, mit mindestens einer Alternative) zur Auswahl über den Leitstand, außer das Bedienkonzept (`~/.claude/pwa-standard.md`) regelt es schon; gewählte Variante und neue Texte wörtlich ins Issue.
+- **Zweiter Prüfblick bei echtem Risiko** (Daten, Sicherheit, Geld, schwer Umkehrbares): Gegenprüfung durch einen frischen Teilagenten vor dem Merge.
+- **Fertig** heißt: Build und alle Tests grün, CI grün vor dem Merge, Durchlauf belegt, Doku und Issue aktuell, ausgeliefert und dort eingeschaltet, wo Henning es benutzt.
 
-Minimalistisch, wenige Farben, iOS-nativ ohne Custom-Widgets. Möglichst nah am aktuellen Design-Paradigma von Apple (Liquid Glass).
+**Ablauf je Ticket** (ohne Phasen)
+1. Ticket lesen (`gh issue view <N> --json …`), dazu laufende Sitzungen und offene PRs; Belegtes nicht anfassen.
+2. Am Issue eintragen, eigene Arbeitskopie anlegen.
+3. Bauen, testen, benutzen wie oben.
+4. Ausliefern per PR mit `Closes #<N>`, CI abwarten, Merge.
+5. Issue schließen, eigene Reste wegräumen, Ergebnis in Alltagssprache melden.
+<!-- /vorlage:rollen -->
 
-## Cross-Platform Code-Sharing (iOS + macOS)
+## Projekt
+- **Technik:** SwiftUI, SwiftData mit CloudKit-Sync (Private DB `iCloud.com.henning.focusblox`), keine externen Abhängigkeiten, Serviceorientiert ohne ViewModels. Deployment Target iOS/iPadOS/watchOS/macOS 26.2, Xcode 26.2 (Apple-Versionsnummern seit WWDC 2025: Version = Folgejahr). Targets: `FocusBlox` (iOS), `FocusBloxMac`, `FocusBloxTests`, `FocusBloxUITests`.
+- **Design:** minimalistisch, wenige Farben, iOS-nativ ohne Custom-Widgets, möglichst nah an Apples Liquid Glass.
+- **Bauen und Testen:** immer `./scripts/sim.sh`, nie `xcrun`/`xcodebuild` selbst zusammenbauen: `build`, `test <Klasse>` (UI-Test), `unit <Klasse>`, `screenshot [pfad]`, `mac-build`, `mac-unit <Klasse>`. Bei Änderungen in `Sources/` auch `mac-build`.
+- **Neue Swift-Dateien** nur mit `python3 scripts/add_file_to_project.py Sources/Pfad/Datei.swift [--target FocusBloxTests]` ins Projekt aufnehmen, `project.pbxproj` nie direkt bearbeiten (auch keine Python-Einzeiler, der Bash-Schutz blockt sie). Danach `./scripts/sim.sh build` und auf „Skipping duplicate build file“-Warnungen achten (python-pbxproj erzeugt Quoted IDs, Bug #182).
+- **Ausliefern:** PR, CI, Merge; Backlog und Roadmap sind GitHub Issues (`gh issue list`); `docs/ACTIVE-todos.md` ist nur noch ein Archiv zum Nachlesen.
+- **Doku:** Specs `docs/specs/<Kategorie>/<Entität>.md` (Vorlage `docs/specs/_template.md`), Features `docs/features/`, Referenz und Lehren `docs/reference/` (u. a. `learnings.md`), User Story `docs/project/stories/timebox-core.md`.
 
-**Prinzip: Maximales Code-Sharing, minimale Plattform-Duplikation.**
-
-Alles was sinnvoll für beide Plattformen funktioniert, wird EINMAL in `Sources/` entwickelt — nicht separat pro Plattform kopiert.
-
-- `Sources/` = Shared Code (Models, Services, Business-Logik, **und plattformübergreifende Views**) → beide Plattformen
-- `FocusBloxMac/` = **NUR** was auf macOS tatsächlich anders aussehen/funktionieren MUSS (Sidebar-Navigation, Window-Management, macOS-spezifische UI-Patterns)
-- Neue Business-Logik **immer** in `Sources/` — keine Duplikation in `FocusBloxMac/`
-
-**Entscheidungsregel bei jedem Feature/Bug:**
-
-1. **Kann die View shared werden?** → `Sources/Views/` mit `#if os()` nur wo nötig
-2. **Braucht macOS ein anderes Layout?** → Shared ViewModel in `Sources/`, nur View in `FocusBloxMac/`
-3. **Ist es rein plattformspezifisch?** (z.B. Sidebar, NSWindow) → `FocusBloxMac/`
-
-**Pflicht-Check vor jedem Commit:**
-- Gibt es Code-Duplikation zwischen `Sources/Views/` und `FocusBloxMac/`?
-- Kann bestehender plattformspezifischer Code nach `Sources/` verschoben werden?
-- Wenn ein iOS-Feature kein macOS-Pendant hat: Backlog-Eintrag erstellen
-
-**macOS Cross-View Refresh — `taskDataChanged` Notification:**
-Wenn eine macOS-View Task-Daten ändert (`modelContext.save()`), MUSS sie danach
-`NotificationCenter.default.post(name: .taskDataChanged, object: nil)` aufrufen,
-damit `ContentView.refreshTasks()` getriggert wird. Neue macOS-Views mit Mutations
-immer nach diesem Pattern implementieren. Details: `docs/reference/learnings.md`
-
-## Workflow — Orchestrator-Pattern (v6)
-
-| Phase | Command | Gate to leave |
-|-------|---------|---------------|
-| 0 | `/00-reset` | Reset |
-| 1 | `/01-context` | context_file exists |
-| 2 | `/02-analyse` | **Checkpoint 1** — Henning sagt "stimmt" |
-| 3 | `/03-write-spec` | spec_file + Henning sagt "approved" |
-| 4 | `/04-tdd-red` | RED artifacts + **Checkpoint 2** — Henning sagt "go" |
-| 5 | `/05-implement` | Developer-Agent in Worktree, Tests GREEN |
-| 6 | Adversary | Implementation-Validator prüft, **Checkpoint 3** — Henning sagt "commit" |
-| 7 | Done | git commit erlaubt |
-
-**Orchestrator-Pattern:** Haupttask schreibt KEINEN Code. Developer-Agent (Opus) arbeitet in Worktree-Isolation. Implementation-Validator (Sonnet) prüft unabhängig.
-
-**3 Human Checkpoints:** Nur Henning kann Checkpoints freischalten (via phase_listener.py). Claude kann sich selbst NICHT freischalten.
-
-**Scope-Guard:** Max 5 Code-Dateien pro Workflow (Hook enforced). Max ±250 LoC.
-
-Hooks enforce phase progression. Edit/Write on code files is blocked without active workflow + TDD RED artifacts.
-
-For bug fixes: `/10-bug <description>` triggers Analysis-First → Checkpoint 1 → Spec → TDD RED → Checkpoint 2 → Developer-Agent → Adversary → Checkpoint 3 → Commit.
-
-For features: `/11-feature <description>` triggers User Advocate + Feature Planner → Checkpoint 1 → Spec → TDD RED → Checkpoint 2 → Developer-Agent → Adversary → Checkpoint 3 → Commit.
-
-## TDD & Testing Rules
-
-- UI tests are **mandatory** for every feature/bug — written BEFORE implementation (TDD RED)
-- Tests must FAIL first, then PASS after implementation — no retroactive tests
-- **Never ask for manual testing** — fix the code until tests are green
-- `edit_gate.py` enforces TDD phases (tests only in phase4, code only in phase5)
-
-### Anti-Pattern: Silent-Pass-Tests
-
-Tests die GREEN melden ohne den Code-Pfad zu testen sind WERTLOS — auch wenn sie kompilieren.
-
-**Verboten in Test-Dateien** (vom `test_quality_gate.py` Hook erzwungen):
-- `guard let x = ... else { return }` — verwende `try XCTUnwrap(x)`
-- `if let x = ... { ... }` ohne `else { XCTFail(...) }`
-- `view?.button?.tap()` in UI-Test-Assertions — wenn `view` nil, passiert nichts und Test "besteht"
-
-**"GREEN" bedeutet:** Bug ist beweisbar gefixt — nicht "Code kompiliert".
-Adversary muss beweisen: Test wäre OHNE Fix rot. Sonst ist GREEN bedeutungslos.
-
-**Build & Test Tool: `./scripts/sim.sh`**
-
-**IMMER dieses Script benutzen** — NIEMALS `xcrun`/`xcodebuild` manuell zusammenbauen!
-
-```bash
-./scripts/sim.sh build              # App bauen
-./scripts/sim.sh test TestClass     # UI Test ausführen
-./scripts/sim.sh unit TestClass     # Unit Test ausführen
-./scripts/sim.sh screenshot [pfad]  # Screenshot vom Simulator
-./scripts/sim.sh mac-build          # macOS App bauen
-./scripts/sim.sh mac-unit TestClass # macOS Unit Test
-```
-
-Bei Shared-Code-Änderungen (`Sources/`): AUCH `mac-build` ausführen!
-
-## UI Test Konventionen
-
-**Pre-Flight (PFLICHT vor JEDEM UI Test):**
-1. View-Datei lesen → alle `.accessibilityIdentifier()` notieren
-2. `/inspect-ui` ausführen für den Ziel-Screen
-3. Identifier-Mapping erstellen: Element → Actual ID → Type
-4. Erst DANN Test schreiben — NIEMALS IDs raten oder aus Gedächtnis
-
-**AccessibilityIdentifier-Muster:**
-- Buttons: `camelCase` + `Button` (z.B. `addTaskButton`, `saveButton`)
-- Toggles: `camelCase` + `Toggle` (z.B. `remindersSyncToggle`)
-- Dynamische Rows: `prefix_<uuid>` (z.B. `taskTitle_<id>`)
-- Container mit ID: MUSS `.accessibilityElement(children: .contain)` haben
-- Listen-Items: IMMER dynamische ID mit UUID, NIE statisch
-
-**Tab Navigation:** `app.tabBars.buttons["Backlog"]` (Label-basiert, NICHT `app.buttons["backlogTab"]`)
-
-**Verboten:** `sleep(N)` — stattdessen `waitForExistence(timeout:)`
-
-## Xcode-Projekt: Dateien hinzufügen
-
-**NIEMALS `project.pbxproj` direkt editieren** — das Dateiformat ist fragil und manuelle Edits korrumpieren das Projekt.
-
-**Neue `.swift`-Dateien zum Projekt hinzufügen:**
-```bash
-python3 scripts/add_file_to_project.py Sources/Pfad/NeueDatei.swift
-python3 scripts/add_file_to_project.py Sources/A.swift Sources/B.swift --target FocusBloxTests
-```
-
-**ACHTUNG:** Python-Einzeiler mit `project.pbxproj` werden vom Bash-Gate blockiert (#186). Immer das whitegelistete Script verwenden!
-
-**WARNUNG (Bug #182):** `python-pbxproj` erzeugt Quoted IDs (`"XXXX"`) statt Hex-IDs. Das kann zu Duplicate-Warnings führen wenn Xcode dieselben Dateien mit Hex-IDs referenziert. Nach jedem `add_file()`-Aufruf: `./scripts/sim.sh build` ausführen und auf "Skipping duplicate build file"-Warnings prüfen!
-
-Target-Namen: `FocusBlox` (iOS App), `FocusBloxTests` (Unit Tests), `FocusBloxUITests` (UI Tests), `FocusBloxMac` (macOS App)
-
-## Specs & Documentation
-
-- Specs: `docs/specs/[category]/[entity].md` (Template: `docs/specs/_template.md`)
-- Features: `docs/features/`
-- Reference: `docs/reference/` (inkl. `learnings.md`)
-- **Backlog & Roadmap:** GitHub Issues (`gh issue list`) ← **SINGLE SOURCE OF TRUTH**
-- **Backlog-Archiv:** `docs/ACTIVE-todos.md` (read-only Referenz fuer erledigte Items)
-- User Story: `docs/project/stories/timebox-core.md`
+## Verbote und Besonderheiten
+- **Code-Sharing iOS und macOS:** maximal teilen, minimal duplizieren. Was für beide Plattformen sinnvoll ist, wird einmal in `Sources/` entwickelt (Models, Services, Logik und plattformübergreifende Views, `#if os()` nur wo nötig); `FocusBloxMac/` nur für das, was auf macOS anders aussehen oder funktionieren muss (Sidebar, Fenster). Neue Logik immer in `Sources/`. Braucht macOS nur ein anderes Layout, bleibt das ViewModel/die Logik shared. Vor jedem Commit prüfen: Duplikate zwischen `Sources/Views/` und `FocusBloxMac/`? Lässt sich Plattformcode nach `Sources/` verschieben? Hat ein iOS-Feature kein macOS-Pendant, entsteht ein Issue.
+- **macOS-Ansichten, die Aufgabendaten ändern** (`modelContext.save()`), posten danach `NotificationCenter.default.post(name: .taskDataChanged, object: nil)`, damit `ContentView.refreshTasks()` läuft (Details `docs/reference/learnings.md`).
+- **UI-Tests:** Vor jedem UI-Test die View-Datei lesen und alle `.accessibilityIdentifier()` notieren (`/inspect-ui` für den Ziel-Screen), nie IDs raten. Muster: Buttons `camelCase` + `Button`, Toggles `camelCase` + `Toggle`, Listenzeilen `prefix_<uuid>` (immer dynamisch, nie statisch), Container mit ID brauchen `.accessibilityElement(children: .contain)`. Tab-Navigation über das Label (`app.tabBars.buttons["Backlog"]`). Kein `sleep(N)`, sondern `waitForExistence(timeout:)`.
+- **Anti-Pattern: Silent-Pass-Tests** sind wertlos, auch wenn sie kompilieren (der Hook `test_quality_gate.py` erzwingt das): kein `guard let x = … else { return }` (stattdessen `try XCTUnwrap(x)`), kein `if let x = … { … }` ohne `else { XCTFail(…) }`, kein `view?.button?.tap()` in UI-Test-Assertions. „Grün“ heißt: der Fehler ist beweisbar behoben; der Test muss ohne den Fix rot sein.
+- Nie manuelles Testen verlangen: den Code beheben, bis die Tests grün sind.
